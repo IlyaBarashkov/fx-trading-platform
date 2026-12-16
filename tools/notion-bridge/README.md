@@ -34,7 +34,7 @@ sequenceDiagram
 | `NOTION_TOKEN` | yes | Internal integration secret (`ntn_...`) |
 | `ROUTINE_FIRE_URL` | yes | The routine's fire URL, `https://api.anthropic.com/v1/claude_code/routines/trig_.../fire` |
 | `ROUTINE_TOKEN` | yes | The routine's API token (`sk-ant-oat01-...`) |
-| `NOTION_WEBHOOK_SECRET` | after setup | The webhook verification token (`secret_...`); empty means setup mode |
+| `NOTION_WEBHOOK_SECRET` | after setup | The webhook verification token (`secret_...`). Notion sends it to the bridge when you create the subscription, and the bridge logs it: see [step 4](#4-webhook-subscription). Leave empty until then (setup mode) |
 | `TRIGGER` | no | Trigger word, default `@claude` |
 | `PORT` / `ADDR` | no | Listen port (default `8080`) or full address |
 
@@ -88,9 +88,11 @@ Later the bridge moves to the project's k3s cluster with the other services.
 
 ### 4. Webhook subscription
 
-1. In the integration's **Webhooks** tab, create a subscription: URL `https://<host>/webhooks/notion`, event **comment.created**.
-2. Notion sends a verification request. The bridge is in setup mode (no `NOTION_WEBHOOK_SECRET`) and logs `notion verification token received` with the token.
-3. Paste the token into Notion's **Verify** form, then set it as `NOTION_WEBHOOK_SECRET` and restart the bridge.
+1. Wake the bridge if it sleeps: open `https://<host>/healthz`.
+2. In the connection's **Webhooks** tab, create a subscription: URL `https://<host>/webhooks/notion`, event **comment.created** only.
+3. Notion posts a verification request to the bridge. In setup mode (no `NOTION_WEBHOOK_SECRET`) the bridge logs `notion verification token received` with `"verification_token":"secret_..."`. If the line is missing, for example because the bridge was asleep, click **Resend token** in Notion.
+4. Paste that value into Notion's **Verify** form; the subscription becomes Active.
+5. Set the same value as `NOTION_WEBHOOK_SECRET` and redeploy (on Render: **Save and deploy**; a plain Save does not reach the running process). The start log no longer says "setup mode".
 
 ### Secrets
 
