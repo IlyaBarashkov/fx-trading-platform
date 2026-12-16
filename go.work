@@ -6,4 +6,5 @@ use (
 	./services/gateway
 	./services/market-data
 	./services/order
+	./tools/notion-bridge
 )

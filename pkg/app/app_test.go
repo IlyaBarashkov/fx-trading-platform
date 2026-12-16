@@ -23,9 +23,14 @@ func TestOpsHandler(t *testing.T) {
 		{name: "readiness", method: http.MethodGet, path: "/readyz", want: http.StatusOK},
 		{name: "unknown path", method: http.MethodGet, path: "/nope", want: http.StatusNotFound},
 		{name: "wrong method", method: http.MethodPost, path: "/healthz", want: http.StatusMethodNotAllowed},
+		{name: "extra route", method: http.MethodPost, path: "/extra", want: http.StatusAccepted},
 	}
 
-	h := opsHandler()
+	h := opsHandler(func(mux *http.ServeMux) {
+		mux.HandleFunc("POST /extra", func(w http.ResponseWriter, _ *http.Request) {
+			w.WriteHeader(http.StatusAccepted)
+		})
+	})
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()

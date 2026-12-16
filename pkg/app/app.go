@@ -20,6 +20,10 @@ type Config struct {
 	OpsAddr string
 	// ShutdownTimeout bounds graceful shutdown. Zero means 10 seconds.
 	ShutdownTimeout time.Duration
+	// Routes, if set, registers extra handlers on the same server next to
+	// the health probes. Small tools use it to serve their API without a
+	// second listener; services with a gRPC API leave it nil.
+	Routes func(mux *http.ServeMux)
 }
 
 const defaultShutdownTimeout = 10 * time.Second
@@ -37,7 +41,7 @@ func Run(ctx context.Context, cfg Config, logger *slog.Logger) error {
 
 func serve(ctx context.Context, cfg Config, logger *slog.Logger, lis net.Listener) error {
 	srv := &http.Server{
-		Handler:           opsHandler(),
+		Handler:           opsHandler(cfg.Routes),
 		ReadHeaderTimeout: 5 * time.Second,
 		BaseContext:       func(net.Listener) context.Context { return ctx },
 	}
@@ -72,8 +76,11 @@ func serve(ctx context.Context, cfg Config, logger *slog.Logger, lis net.Listene
 	return nil
 }
 
-func opsHandler() http.Handler {
+func opsHandler(routes func(*http.ServeMux)) http.Handler {
 	mux := http.NewServeMux()
+	if routes != nil {
+		routes(mux)
+	}
 	ok := func(w http.ResponseWriter, _ *http.Request) {
 		w.Header().Set("Content-Type", "text/plain; charset=utf-8")
 		_, _ = w.Write([]byte("ok"))

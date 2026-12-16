@@ -31,9 +31,9 @@ cover: ## Run tests and write a coverage profile per module
 	@for m in $(MODULES); do go test -race -covermode=atomic -coverprofile=coverage/$$(echo $$m | tr / _).out ./$$m/... || exit 1; done
 
 .PHONY: build
-build: ## Build every service binary into ./bin
+build: ## Build every service and tool binary into ./bin
 	@mkdir -p $(BIN_DIR)
-	@for d in services/*/cmd/*; do echo "==> build $$d"; go build -trimpath -o $(BIN_DIR)/$$(basename $$d) ./$$d || exit 1; done
+	@for d in services/*/cmd/* tools/*/cmd/*; do echo "==> build $$d"; go build -trimpath -o $(BIN_DIR)/$$(basename $$d) ./$$d || exit 1; done
 
 .PHONY: tidy
 tidy: ## go mod tidy in every module and sync the workspace
