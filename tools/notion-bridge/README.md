@@ -38,6 +38,8 @@ sequenceDiagram
 | `TRIGGER` | no | Trigger word, default `@claude` |
 | `PORT` / `ADDR` | no | Listen port (default `8080`) or full address |
 
+None of these values goes into git. Locally keep them in `.env` (ignored by `.gitignore`); in production set them in the host's secret store, see [Secrets](#secrets).
+
 Health probes: `GET /healthz`, `GET /readyz`. Webhook: `POST /webhooks/notion`.
 
 ## Setup
@@ -89,6 +91,21 @@ Later the bridge moves to the project's k3s cluster with the other services.
 1. In the integration's **Webhooks** tab, create a subscription: URL `https://<host>/webhooks/notion`, event **comment.created**.
 2. Notion sends a verification request. The bridge is in setup mode (no `NOTION_WEBHOOK_SECRET`) and logs `notion verification token received` with the token.
 3. Paste the token into Notion's **Verify** form, then set it as `NOTION_WEBHOOK_SECRET` and restart the bridge.
+
+### Secrets
+
+The bridge reads its three secrets from environment variables once at start and never logs them (the verification token is logged once, in setup mode only). Where they live:
+
+- **Render**: Service → Environment. Values are encrypted at rest (AES-256), sent over TLS, and changes are recorded in the audit log ([how Render keeps secrets](https://render.com/security/how-render-keeps-your-secrets-safe)). If the service is later described in a `render.yaml` Blueprint, mark these variables `sync: false`, so the file in git holds only their names and the values are entered in the dashboard.
+- **Later, k3s**: a Kubernetes `Secret` created from the command line or by a secret operator, never a manifest with values in the repository.
+
+Each secret is scoped as narrowly as the APIs allow:
+
+| Secret | What a leak allows | How to revoke |
+|---|---|---|
+| `NOTION_TOKEN` | Read pages and comments that are connected to the integration; it has no write capability | Integration settings → refresh the secret |
+| `ROUTINE_TOKEN` | Start this one routine (30 runs per hour at most); no read access to anything | Routine → API trigger → Regenerate |
+| `NOTION_WEBHOOK_SECRET` | Forge webhook calls to the bridge, which still re-reads every comment from Notion | Recreate the webhook subscription |
 
 ## Use
 
