@@ -25,7 +25,7 @@ func TestClientComment(t *testing.T) {
 			status: http.StatusOK,
 			body: `{"object":"comment","id":"c1","discussion_id":"d1",
 				"parent":{"type":"page_id","page_id":"p1"},"created_by":{"object":"user","id":"u1"},
-				"rich_text":[{"type":"text","plain_text":"@claude "},{"type":"text","plain_text":"review this"}]}`,
+				"rich_text":[{"type":"text","plain_text":"@claude "},{"type":"mention","plain_text":"review this"}]}`,
 			wantText: "@claude review this",
 			wantDisc: "d1",
 		},
@@ -79,6 +79,9 @@ func TestClientComment(t *testing.T) {
 			}
 			if got := cm.Text(); got != tt.wantText {
 				t.Errorf("Text() = %q, want %q", got, tt.wantText)
+			}
+			if got := cm.SpanTypes(); got != "text,mention" {
+				t.Errorf("SpanTypes() = %q, want %q", got, "text,mention")
 			}
 			if cm.DiscussionID != tt.wantDisc {
 				t.Errorf("DiscussionID = %q, want %q", cm.DiscussionID, tt.wantDisc)
