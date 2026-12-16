@@ -19,6 +19,7 @@ go.work                       Go workspace, one module per service + pkg
 pkg/<package>/                shared module, small focused packages (app, money, outbox, ...)
 services/<name>/cmd/<name>/   main package: wiring only, run() error pattern
 services/<name>/internal/     all service code, private to the service
+tools/<name>/                 developer tooling outside the product (e.g. notion-bridge)
 proto/                        protobuf contracts (buf)
 deploy/                       Kubernetes manifests
 ```

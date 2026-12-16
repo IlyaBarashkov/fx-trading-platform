@@ -45,6 +45,8 @@ Go 1.27 · gRPC + grpc-gateway · buf · Postgres (pgx, sqlc, goose) · Redis ·
 │   ├── order/
 │   ├── account/
 │   └── gateway/
+├── tools/
+│   └── notion-bridge/ # call Claude Code from Notion comments (@claude)
 ├── proto/             # gRPC contracts (buf)
 ├── deploy/            # Kubernetes manifests, Argo CD apps
 ├── docs/
