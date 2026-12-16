@@ -56,6 +56,8 @@ type User struct {
 
 // RichText is one span of formatted text.
 type RichText struct {
+	// Type is "text", "mention" or "equation".
+	Type      string `json:"type"`
 	PlainText string `json:"plain_text"`
 }
 
@@ -66,6 +68,16 @@ func (c *Comment) Text() string {
 		b.WriteString(rt.PlainText)
 	}
 	return b.String()
+}
+
+// SpanTypes lists the types of the comment's spans, such as "text,mention",
+// for logs that must not contain the comment itself.
+func (c *Comment) SpanTypes() string {
+	types := make([]string, 0, len(c.RichText))
+	for _, rt := range c.RichText {
+		types = append(types, rt.Type)
+	}
+	return strings.Join(types, ",")
 }
 
 // APIError is a non-2xx answer from Notion.

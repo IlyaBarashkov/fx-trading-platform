@@ -95,6 +95,7 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 
 	if h.cfg.Secret == "" {
+		h.logger.WarnContext(ctx, "rejected webhook: NOTION_WEBHOOK_SECRET is not set", slog.String("type", ev.Type))
 		http.Error(w, "webhook secret is not configured", http.StatusServiceUnavailable)
 		return
 	}
@@ -103,6 +104,12 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "bad signature", http.StatusUnauthorized)
 		return
 	}
+
+	h.logger.InfoContext(ctx, "webhook received",
+		slog.String("event_id", ev.ID),
+		slog.String("type", ev.Type),
+		slog.String("entity_id", ev.Entity.ID),
+		slog.Int("attempt", ev.AttemptNumber))
 
 	if ev.Type != notion.EventCommentCreated {
 		w.WriteHeader(http.StatusOK)
@@ -140,6 +147,7 @@ func (h *Handler) handleComment(ctx context.Context, ev *notion.Event) (int, err
 	// Claim the comment before the slow calls, so a retry that arrives
 	// meanwhile does not start a second session.
 	if !h.seen.claim(id) {
+		h.logger.InfoContext(ctx, "comment skipped: already handled", slog.String("comment_id", id))
 		return http.StatusOK, nil
 	}
 
@@ -151,6 +159,12 @@ func (h *Handler) handleComment(ctx context.Context, ev *notion.Event) (int, err
 
 	text := cm.Text()
 	if !Triggers(text, h.cfg.Trigger) {
+		// Span types tell why a visible "@claude" did not match: Notion may
+		// have turned it into a mention, whose plain text differs.
+		h.logger.InfoContext(ctx, "comment skipped: no trigger",
+			slog.String("comment_id", id),
+			slog.Int("text_len", len(text)),
+			slog.String("span_types", cm.SpanTypes()))
 		return http.StatusOK, nil
 	}
 

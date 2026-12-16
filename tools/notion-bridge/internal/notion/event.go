@@ -12,6 +12,8 @@ type Event struct {
 	Timestamp string    `json:"timestamp"`
 	Entity    Entity    `json:"entity"`
 	Data      EventData `json:"data"`
+	// AttemptNumber is 1 for the first delivery and grows with each retry.
+	AttemptNumber int `json:"attempt_number"`
 
 	// VerificationToken is set only on the verification request sent when
 	// a subscription is created. It is also the key of every later signature.
