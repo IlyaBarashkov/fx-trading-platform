@@ -1,0 +1,69 @@
+# golangci-lint v2 configuration. Docs: https://golangci-lint.run/docs/configuration/file/
+version: "2"
+
+run:
+  timeout: 5m
+
+linters:
+  # "standard" = errcheck, govet, ineffassign, staticcheck, unused.
+  default: standard
+  enable:
+    - bodyclose        # HTTP response bodies are closed
+    - contextcheck     # context is passed down, not recreated
+    - errorlint        # errors.Is/As instead of == and type assertions
+    - exhaustive       # switch over enums covers every value
+    - gocritic         # broad set of correctness and performance checks
+    - gosec            # security issues
+    - misspell
+    - nilerr           # returning nil when err != nil
+    - noctx            # HTTP requests and listeners carry a context
+    - perfsprint       # cheaper alternatives to fmt.Sprintf
+    - prealloc
+    - revive           # successor of golint: naming, comments, idioms
+    - rowserrcheck     # sql.Rows.Err is checked
+    - sloglint         # consistent log/slog usage
+    - sqlclosecheck
+    - unconvert
+    - unparam
+    - usestdlibvars    # http.MethodGet instead of "GET", etc.
+    - wrapcheck        # errors from other packages are wrapped with context
+  settings:
+    gocritic:
+      enabled-tags: [diagnostic, performance]
+    revive:
+      rules:
+        - name: exported
+        - name: package-comments
+        - name: var-naming
+        - name: error-strings
+        - name: error-naming
+        - name: receiver-naming
+        - name: context-as-argument
+        - name: unused-parameter
+    sloglint:
+      attr-only: true  # slog.String("k", v), never loose key/value pairs
+      context: scope   # use *Context methods when a ctx is in scope
+    wrapcheck:
+      ignore-sig-regexps:
+        - \.Errorf\(
+        - errors\.New\(
+        - errors\.Join\(
+  exclusions:
+    generated: lax
+    presets:
+      - comments
+      - std-error-handling
+    rules:
+      - path: _test\.go
+        linters: [gosec, wrapcheck, noctx]
+    paths:
+      - gen/
+
+formatters:
+  enable:
+    - gofmt
+    - goimports
+  settings:
+    goimports:
+      local-prefixes:
+        - github.com/IlyaBarashkov/fx-trading-platform

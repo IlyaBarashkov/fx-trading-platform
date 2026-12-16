@@ -1,0 +1,22 @@
+# Build output
+/bin/
+/coverage/
+*.test
+*.out
+
+# Workspace sum is local to each checkout
+go.work.sum
+
+# Env and secrets
+.env
+.env.*
+!.env.example
+
+# Editors and OS
+.idea/
+.vscode/
+*.swp
+.DS_Store
+
+# Claude Code personal settings
+.claude/settings.local.json
