@@ -1,0 +1,6 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <!-- Ingests FX quotes over WebSocket and streams them to subscribers over gRPC. -->
+  <ItemGroup>
+    <ProjectReference Include="../../../BuildingBlocks/FxTrading.BuildingBlocks/FxTrading.BuildingBlocks.csproj" />
+  </ItemGroup>
+</Project>

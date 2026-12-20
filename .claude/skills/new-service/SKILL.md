@@ -1,24 +1,26 @@
 ---
 name: new-service
-description: Scaffold a new Go service in this monorepo (module, cmd entry point, internal package, workspace, Makefile and CI pick-up). Use when asked to add or create a service.
+description: Scaffold a new ASP.NET Core service in this .NET monorepo (project, Program.cs, solution entry, test project, CI pick-up). Use when asked to add or create a service.
 ---
 
 # Scaffold a new service
 
-Creates `services/<name>` the same way the existing four services are built. Input: a service name in kebab-case (for example `risk`) and its ops port.
+Creates `src/Services/<Name>/FxTrading.<Name>` the same way the existing four services are built. Input: a service name in PascalCase (for example `Risk`) and its HTTP port.
 
 ## Steps
 
-1. Check that `services/<name>` does not exist and the port is free (existing: gateway 8080, market-data 8081, order 8082, account 8083).
-2. Create `services/<name>/go.mod`. Copy `services/order/go.mod`, change the module path to `github.com/IlyaBarashkov/fx-trading-platform/services/<name>`. Keep the `go`, `toolchain`, `require` and `replace` lines.
-3. Create `services/<name>/cmd/<name>/main.go` by copying `services/order/cmd/order/main.go` and replacing the name, description and default `OPS_ADDR` port. Keep the `run() error` pattern and `signal.NotifyContext`.
-4. Create `services/<name>/internal/doc.go` with a package comment explaining what the service owns.
-5. Register the module: `go work use ./services/<name>`, then `make tidy`.
-6. Run `make check`. CI discovers modules from `go.work`, so no workflow change is needed.
-7. Update the services table in `README.md`.
-8. If the service owns data or a new responsibility, draft an ADR (skill `adr`).
+1. Check that `src/Services/<Name>` does not exist and the port is free (existing: Gateway 8080, MarketData 8081, Order 8082, Account 8083).
+2. Copy `src/Services/Order/FxTrading.Order` to `src/Services/<Name>/FxTrading.<Name>` and rename the `.csproj`. Update the comment in the `.csproj` to say what the service owns.
+3. Set the port in `appsettings.json` (`Urls`) and `Properties/launchSettings.json`.
+4. Keep `Program.cs` as wiring only: `AddServiceDefaults()`, feature registrations (`builder.Services.Add<Feature>()`), `MapServiceDefaults()`, endpoint mapping.
+5. Add a test project `tests/FxTrading.<Name>.Tests` by copying `tests/FxTrading.MarketData.Tests` (change the project reference and the namespace). Keep the health probe test.
+6. Register both: `dotnet sln FxTrading.slnx add src/Services/<Name>/FxTrading.<Name>/FxTrading.<Name>.csproj tests/FxTrading.<Name>.Tests/FxTrading.<Name>.Tests.csproj`. CI builds the solution, so no workflow change is needed.
+7. Run `dotnet restore` to create `packages.lock.json` for the new projects and commit the lock files.
+8. Run `make check`.
+9. Update the services table in `README.md`.
+10. If the service owns data or a new responsibility, draft an ADR (skill `adr`).
 
 ## Done when
 
-- `make check` passes and `./bin/<name>` answers on `/healthz`.
+- `make check` passes and `dotnet run --project src/Services/<Name>/FxTrading.<Name>` answers on `/healthz` and `/readyz`.
 - README lists the service.

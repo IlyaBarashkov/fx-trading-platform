@@ -1,0 +1,6 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <!-- Public REST API (gRPC JSON transcoding) and gRPC entry point. -->
+  <ItemGroup>
+    <ProjectReference Include="../../../BuildingBlocks/FxTrading.BuildingBlocks/FxTrading.BuildingBlocks.csproj" />
+  </ItemGroup>
+</Project>

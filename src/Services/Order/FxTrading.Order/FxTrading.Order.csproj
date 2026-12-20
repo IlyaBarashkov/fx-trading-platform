@@ -1,0 +1,6 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <!-- Accepts, validates and executes orders against current quotes. -->
+  <ItemGroup>
+    <ProjectReference Include="../../../BuildingBlocks/FxTrading.BuildingBlocks/FxTrading.BuildingBlocks.csproj" />
+  </ItemGroup>
+</Project>

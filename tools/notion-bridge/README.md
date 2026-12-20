@@ -82,7 +82,7 @@ The bridge needs a public HTTPS URL; Notion cannot reach `localhost`.
 
 **Render, free web service (no card).** New → Web Service → this repository, runtime Docker, Dockerfile path `tools/notion-bridge/Dockerfile`, Docker context `.`. Set the variables above. A free instance sleeps after 15 minutes without traffic and takes about a minute to wake; the first delivery after a pause may time out, and Notion's retry gets through. The in-memory dedup is lost on sleep, which is harmless for comments already answered.
 
-**Quick local test.** `make build && ./bin/notion-bridge` plus a tunnel such as `cloudflared tunnel --url http://localhost:8080`. A quick tunnel gets a new URL on every start, and Notion does not let you change a subscription's URL after verification, so use it only to try things out.
+**Quick local test.** `go -C tools/notion-bridge run ./cmd/notion-bridge` plus a tunnel such as `cloudflared tunnel --url http://localhost:8080`. A quick tunnel gets a new URL on every start, and Notion does not let you change a subscription's URL after verification, so use it only to try things out.
 
 Later the bridge moves to the project's k3s cluster with the other services.
 
