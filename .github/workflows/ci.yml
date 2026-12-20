@@ -14,65 +14,52 @@ concurrency:
   cancel-in-progress: true
 
 env:
+  DOTNET_CLI_TELEMETRY_OPTOUT: "1"
+  DOTNET_NOLOGO: "1"
+  TESTINGPLATFORM_TELEMETRY_OPTOUT: "1"
   GOLANGCI_LINT_VERSION: v2.16.0
 
 jobs:
-  modules:
-    name: Discover modules
-    runs-on: ubuntu-latest
-    outputs:
-      list: ${{ steps.list.outputs.list }}
-    steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-go@v7
-        with:
-          go-version-file: go.work
-          cache: false
-      - id: list
-        run: echo "list=$(go work edit -json | jq -c '[.Use[].DiskPath | ltrimstr("./")]')" >> "$GITHUB_OUTPUT"
-
-  lint:
-    name: Lint (${{ matrix.module }})
-    needs: modules
-    runs-on: ubuntu-latest
-    strategy:
-      fail-fast: false
-      matrix:
-        module: ${{ fromJSON(needs.modules.outputs.list) }}
-    steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-go@v7
-        with:
-          go-version-file: go.work
-          cache-dependency-path: "**/go.mod"
-      - uses: golangci/golangci-lint-action@v9
-        with:
-          version: ${{ env.GOLANGCI_LINT_VERSION }}
-          working-directory: ${{ matrix.module }}
-
-  test:
-    name: Test
+  dotnet:
+    name: .NET (format, build, test)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - uses: actions/setup-go@v7
+      - uses: actions/setup-dotnet@v6
         with:
-          go-version-file: go.work
-          cache-dependency-path: "**/go.mod"
-      - run: make cover
+          global-json-file: global.json
+          cache: true
+          cache-dependency-path: "**/packages.lock.json"
+      - run: dotnet restore FxTrading.slnx
+      - name: Format
+        run: dotnet format FxTrading.slnx --verify-no-changes --no-restore
+      - name: Build
+        run: dotnet build FxTrading.slnx -c Release --no-restore
+      - name: Test
+        run: >-
+          dotnet test --solution FxTrading.slnx -c Release --no-build
+          --coverage --coverage-output-format cobertura --results-directory coverage
       - uses: actions/upload-artifact@v7
+        if: always()
         with:
           name: coverage
           path: coverage/
           if-no-files-found: ignore
 
-  build:
-    name: Build
+  notion-bridge:
+    name: notion-bridge (Go tool)
     runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: tools/notion-bridge
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-go@v7
         with:
-          go-version-file: go.work
-          cache-dependency-path: "**/go.mod"
-      - run: make build
+          go-version-file: tools/notion-bridge/go.mod
+          cache-dependency-path: tools/notion-bridge/go.mod
+      - uses: golangci/golangci-lint-action@v9
+        with:
+          version: ${{ env.GOLANGCI_LINT_VERSION }}
+          working-directory: tools/notion-bridge
+      - run: go test -race -count=1 ./...

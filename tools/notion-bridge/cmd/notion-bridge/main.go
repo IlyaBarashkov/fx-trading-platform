@@ -16,7 +16,7 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/IlyaBarashkov/fx-trading-platform/pkg/app"
+	"github.com/IlyaBarashkov/fx-trading-platform/tools/notion-bridge/internal/app"
 	"github.com/IlyaBarashkov/fx-trading-platform/tools/notion-bridge/internal/bridge"
 	"github.com/IlyaBarashkov/fx-trading-platform/tools/notion-bridge/internal/notion"
 	"github.com/IlyaBarashkov/fx-trading-platform/tools/notion-bridge/internal/routine"

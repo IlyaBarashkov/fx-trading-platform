@@ -1,36 +1,30 @@
 ---
 name: db-migration
-description: Create a Postgres schema migration with goose and update sqlc queries for a service. Use when a table, column, index or query changes.
+description: Create a Postgres schema migration for a service and update its data access code. Use when a table, column, index or query changes.
 ---
 
 # Database migration
 
-Each service owns its own schema. Tools: [goose](https://github.com/pressly/goose) for SQL migrations, [sqlc](https://sqlc.dev) to generate typed Go from SQL, pgx/v5 as the driver.
+Each service owns its own schema in one Postgres instance. The data access library and migration tool (EF Core migrations, or Npgsql + Dapper with plain SQL migrations) are chosen in the data access ADR. If that ADR is not Accepted yet, stop and ask the lead instead of picking one.
 
-## Layout per service
+## Schema rules (any tool)
 
-```
-services/<name>/internal/store/
-  migrations/                  # NNNNN_description.sql, embedded with //go:embed
-  queries/*.sql                # sqlc queries
-  sqlc.yaml
-  db/                          # sqlc output, never edited by hand
-```
+- Money: `NUMERIC(20,8)`, mapped to `decimal`. Never `REAL`/`DOUBLE PRECISION`.
+- Timestamps: `TIMESTAMPTZ NOT NULL DEFAULT now()`, mapped to `DateTimeOffset` in UTC.
+- IDs: `UUID` (v7, `Guid.CreateVersion7()`) or `BIGINT GENERATED ALWAYS AS IDENTITY`.
+- Idempotency: a `UNIQUE` constraint on the idempotency key where requests are deduplicated.
+- Outbox: the outbox table is written in the same transaction as the business change.
+- Large tables: `CREATE INDEX CONCURRENTLY` in its own migration, outside a transaction.
+- Never edit a migration that is already on `main`; add a new one. Every migration can be rolled back.
 
 ## Steps
 
-1. Create the file: `goose -dir services/<name>/internal/store/migrations create <snake_case_description> sql`. Use sequential numbering (`goose fix` if needed).
-2. Write both `-- +goose Up` and `-- +goose Down`. Rules:
-   - Money: `NUMERIC(20,8)`, never `REAL`/`DOUBLE PRECISION`.
-   - Timestamps: `TIMESTAMPTZ NOT NULL DEFAULT now()`.
-   - IDs: `UUID` (v7 generated in Go) or `BIGINT GENERATED ALWAYS AS IDENTITY`.
-   - Idempotency: a `UNIQUE` constraint on the idempotency key where requests are deduplicated.
-   - Large tables: `CREATE INDEX CONCURRENTLY` in its own migration with `-- +goose NO TRANSACTION`.
-   - Never edit a migration that is already on `main`; add a new one.
-3. Update `queries/*.sql`, then `sqlc generate` in the store directory.
-4. Add or update an integration test (testcontainers-go, `//go:build integration`) that applies migrations up and down.
-5. `make check` and `go test -tags integration ./services/<name>/...` when Docker is available.
+1. Create the migration with the tool from the ADR, named `<Timestamp>_<PascalCaseDescription>`.
+2. Review the generated or written SQL by hand: types, constraints, indexes, the down migration.
+3. Update the data access code and its tests.
+4. Add or update an integration test (Testcontainers for .NET, `[Trait("Category", "Integration")]`) that applies all migrations up and back down on a real Postgres.
+5. `make check`, then `dotnet test --solution FxTrading.slnx -- --filter-trait "Category=Integration"` when Docker is available.
 
 ## Done when
 
-Up and down both apply cleanly, generated code is committed, tests pass.
+Up and down both apply cleanly, the SQL was reviewed, tests pass.

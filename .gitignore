@@ -1,11 +1,14 @@
-# Build output
-/bin/
+# .NET build output
+bin/
+obj/
+/artifacts/
 /coverage/
+TestResults/
+*.user
+
+# Go (tools/notion-bridge)
 *.test
 *.out
-
-# Workspace sum is local to each checkout
-go.work.sum
 
 # Env and secrets
 .env
@@ -14,6 +17,7 @@ go.work.sum
 
 # Editors and OS
 .idea/
+.vs/
 .vscode/
 *.swp
 .DS_Store
